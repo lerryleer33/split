@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stem Splitter</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <h1>Stem Splitter</h1>
+      <p class="sub">Pisahkan lagu menjadi vocals / drums / bass / other — berjalan sepenuhnya lokal.</p>
+      <p id="model-status" class="model-status"></p>
+
+      <section id="dropzone" class="dropzone">
+        <p><strong>Tarik file audio ke sini</strong></p>
+        <p class="hint">atau</p>
+        <button id="pick">Pilih File Audio</button>
+        <p id="file-info" class="file-info"></p>
+      </section>
+
+      <section class="options">
+        <fieldset>
+          <legend>Stem yang dikeluarkan</legend>
+          <label><input type="checkbox" class="stem" value="vocals" checked /> Vocals</label>
+          <label><input type="checkbox" class="stem" value="drums" checked /> Drums</label>
+          <label><input type="checkbox" class="stem" value="bass" checked /> Bass</label>
+          <label><input type="checkbox" class="stem" value="other" checked /> Other</label>
+        </fieldset>
+        <div class="actions">
+          <button id="run" disabled>Proses</button>
+          <button id="cancel" class="secondary" hidden>Batal</button>
+        </div>
+      </section>
+
+      <section class="progress-wrap">
+        <div id="status" class="status">Siap.</div>
+        <div class="bar"><div id="bar-fill"></div></div>
+      </section>
+
+      <section id="results" class="results"></section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
