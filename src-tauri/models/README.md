@@ -1,29 +1,32 @@
-# Model ONNX
+# ONNX model
 
-Model default: **htdemucs** (Demucs v4, 4 stem) yang sudah diekspor ke ONNX dengan
-STFT/iSTFT tertanam di dalam graph (tanpa tipe data complex).
+The default model is **htdemucs** (Demucs v4, 4-stem), exported to ONNX with
+STFT/iSTFT inside the graph so the model has no complex-valued inputs or
+outputs.
 
-- Sumber: <https://huggingface.co/smank/htdemucs-onnx> (`htdemucs.onnx`, 304.321.552 byte)
+- Source: <https://huggingface.co/smank/htdemucs-onnx>
+- File: `htdemucs.onnx`, 304,321,552 bytes
 - SHA-256: `d2b401f322558cd57d67a752ed7be3fa55178a0626011eda8ac7bb74e17280c0`
-- Input: `mix` `[1, 2, N]` f32 (stereo, 44.1 kHz), `N` dinamis
-- Output: `sources` `[1, 4, 2, N]` f32, urutan stem `drums, bass, other, vocals`
+- Input: `mix`, float32 `[1, 2, N]` — stereo, 44.1 kHz, dynamic length
+- Output: `sources`, float32 `[1, 4, 2, N]` — stems ordered `drums`, `bass`,
+  `other`, `vocals`
 
-Aplikasi memakai segmen 7.8 detik (343.980 sampel, sesuai konfigurasi training
-htdemucs, habis dibagi 4) dengan overlap 25% + crossfade linear.
+Processing uses 7.8-second segments (343,980 samples, divisible by 4 as
+required by the model's downsampling) with 25% overlap and linear crossfade.
 
-## Pencarian model (berurutan)
+## Lookup order
 
-1. Environment variable `STEM_MODEL=/path/ke/model.onnx`
-2. `<app data>/models/htdemucs.onnx`
-   (`~/Library/Application Support/com.stemsplitter.app/models/htdemucs.onnx`)
-3. `<resource bundle>/models/htdemucs.onnx` (saat aplikasi di-bundle)
-4. `src-tauri/models/htdemucs.onnx` (saat dev / `cargo run`)
+1. `STEM_MODEL` environment variable, if set
+2. `~/Library/Application Support/com.stemsplitter.app/models/htdemucs.onnx`
+3. `Contents/Resources/models/htdemucs.onnx` inside the app bundle
+4. `src-tauri/models/htdemucs.onnx` (development builds)
 
-Jika model belum ada di semua lokasi tersebut, aplikasi **mengunduh otomatis**
-dari URL di atas ke lokasi (2), menampilkan progres di UI, dan memverifikasi
-SHA-256 sebelum dipakai. Unduhan bisa dibatalkan dengan tombol Batal.
+If the file is not present in any of these locations, the app downloads it from
+the source URL into location 2, shows progress in the UI, checks the file size,
+and verifies the SHA-256 before using it. A partial download is kept as
+`htdemucs.onnx.part` and resumed on the next attempt.
 
-## Unduh manual
+## Manual download
 
 ```bash
 curl -L -o src-tauri/models/htdemucs.onnx \
@@ -31,5 +34,17 @@ curl -L -o src-tauri/models/htdemucs.onnx \
 shasum -a 256 src-tauri/models/htdemucs.onnx
 ```
 
-Di-bundle lewat `bundle.resources` di `tauri.conf.json` (`models/*`), jadi
-`npm run tauri build` akan menyertakan model ke dalam aplikasi.
+The checksum must match the value above.
+
+## Bundling
+
+`tauri.conf.json` lists `models/*` under `bundle.resources`, so
+`npm run tauri build` copies the model into the `.app` bundle. The model file
+itself is not committed to git (see `.gitignore`); only this README is.
+
+## Custom models
+
+Set `STEM_MODEL=/path/to/model.onnx` to use a different compatible model. The
+model must have a single float32 input `[1, 2, N]` (stereo, 44.1 kHz) and a
+`[1, 4, 2, N]` output in `drums, bass, other, vocals` order. Output validation
+at runtime rejects models with a different stem count or channel layout.

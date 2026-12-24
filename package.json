@@ -2,7 +2,17 @@
   "name": "stem-splitter",
   "private": true,
   "version": "0.1.0",
+  "description": "Offline 4-stem audio separation for macOS using Tauri and ONNX Runtime.",
+  "license": "MIT",
+  "author": "lerryleer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lerryleer33/split.git"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

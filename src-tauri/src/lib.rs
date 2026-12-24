@@ -75,7 +75,9 @@ fn sha256_file(path: &Path) -> Result<String, String> {
     let mut hasher = sha256::Sha256::new();
     let mut buf = vec![0u8; 1024 * 1024];
     loop {
-        let n = f.read(&mut buf).map_err(|e| format!("Gagal membaca file model: {e}"))?;
+        let n = f
+            .read(&mut buf)
+            .map_err(|e| format!("Gagal membaca file model: {e}"))?;
         if n == 0 {
             break;
         }
@@ -103,12 +105,24 @@ fn download_model(
     for attempt in 0..2 {
         let resume = attempt == 0 && tmp.is_file();
         let mut cmd = Command::new("curl");
-        cmd.args(["-L", "-f", "-sS", "--retry", "3", "--retry-delay", "2", "--connect-timeout", "30"]);
+        cmd.args([
+            "-L",
+            "-f",
+            "-sS",
+            "--retry",
+            "3",
+            "--retry-delay",
+            "2",
+            "--connect-timeout",
+            "30",
+        ]);
         if resume {
             cmd.args(["-C", "-"]);
         }
         cmd.arg("-o").arg(&tmp).arg(MODEL_URL);
-        cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
         let mut child = cmd
             .spawn()
             .map_err(|e| format!("Gagal menjalankan curl untuk mengunduh model: {e}"))?;
@@ -142,7 +156,9 @@ fn download_model(
             }
         }
 
-        let status = child.wait().map_err(|e| format!("Proses unduhan gagal: {e}"))?;
+        let status = child
+            .wait()
+            .map_err(|e| format!("Proses unduhan gagal: {e}"))?;
         if !status.success() {
             let mut msg = String::new();
             if let Some(mut stderr) = child.stderr.take() {
@@ -203,7 +219,13 @@ fn split_audio_blocking(
     cancel: Arc<separate::CancelToken>,
 ) -> Result<Vec<StemOutput>, String> {
     let emit = |percent: f64, stage: &str| {
-        let _ = app.emit("progress", Progress { percent, stage: stage.to_string() });
+        let _ = app.emit(
+            "progress",
+            Progress {
+                percent,
+                stage: stage.to_string(),
+            },
+        );
     };
 
     if !Path::new(&file_path).is_file() {
@@ -270,7 +292,10 @@ fn split_audio_blocking(
     let mut chosen_dir: Option<PathBuf> = None;
     for dir in &candidates {
         if let Err(e) = fs::create_dir_all(dir) {
-            last_err = Some(format!("Gagal membuat folder output {}: {e}", dir.display()));
+            last_err = Some(format!(
+                "Gagal membuat folder output {}: {e}",
+                dir.display()
+            ));
             continue;
         }
         let mut written: Vec<StemOutput> = Vec::new();
@@ -287,7 +312,12 @@ fn split_audio_blocking(
                 interleaved.push(st[1][i].clamp(-1.0, 1.0));
             }
             let out_path = dir.join(format!("{base}_{name}.wav"));
-            match audio::write_wav(out_path.to_string_lossy().as_ref(), &interleaved, 2, sr as u32) {
+            match audio::write_wav(
+                out_path.to_string_lossy().as_ref(),
+                &interleaved,
+                2,
+                sr as u32,
+            ) {
                 Ok(()) => written.push(StemOutput {
                     stem: name.to_string(),
                     path: out_path.to_string_lossy().to_string(),
@@ -325,13 +355,18 @@ async fn split_audio(
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_err()
     {
-        return Err("Masih ada proses pemisahan yang berjalan. Tunggu selesai atau batalkan dulu.".into());
+        return Err(
+            "Masih ada proses pemisahan yang berjalan. Tunggu selesai atau batalkan dulu.".into(),
+        );
     }
     let _guard = RunningGuard(&state.running);
 
     let cancel = Arc::new(separate::CancelToken::new());
     {
-        let mut slot = state.cancel.lock().map_err(|_| "State terkunci".to_string())?;
+        let mut slot = state
+            .cancel
+            .lock()
+            .map_err(|_| "State terkunci".to_string())?;
         *slot = Some(cancel.clone());
     }
 
@@ -364,7 +399,11 @@ fn model_status(app: AppHandle) -> ModelStatus {
             path: Some(p.to_string_lossy().to_string()),
             error: None,
         },
-        None => ModelStatus { available: false, path: None, error: None },
+        None => ModelStatus {
+            available: false,
+            path: None,
+            error: None,
+        },
     }
 }
 
@@ -385,7 +424,11 @@ pub fn run() {
         .manage(AppState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![split_audio, cancel_split, model_status])
+        .invoke_handler(tauri::generate_handler![
+            split_audio,
+            cancel_split,
+            model_status
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

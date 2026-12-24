@@ -18,12 +18,20 @@ pub fn decode_file(path: &str) -> Result<DecodedAudio, String> {
     let mss = MediaSourceStream::new(Box::new(src), Default::default());
 
     let mut hint = Hint::new();
-    if let Some(ext) = std::path::Path::new(path).extension().and_then(|e| e.to_str()) {
+    if let Some(ext) = std::path::Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+    {
         hint.with_extension(ext);
     }
 
     let probed = symphonia::default::get_probe()
-        .format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default())
+        .format(
+            &hint,
+            mss,
+            &FormatOptions::default(),
+            &MetadataOptions::default(),
+        )
         .map_err(|e| format!("Format audio tidak dikenali: {e}"))?;
 
     let mut format = probed.format;
@@ -86,7 +94,11 @@ pub fn decode_file(path: &str) -> Result<DecodedAudio, String> {
         samples.truncate(keep);
     }
 
-    Ok(DecodedAudio { sample_rate, samples, channels })
+    Ok(DecodedAudio {
+        sample_rate,
+        samples,
+        channels,
+    })
 }
 
 /// Resample linear sederhana ke target sample rate.
@@ -112,18 +124,27 @@ pub fn resample(input: &[f32], from: u32, to: u32, channels: usize) -> Vec<f32> 
     out
 }
 
-pub fn write_wav(path: &str, interleaved: &[f32], channels: usize, sample_rate: u32) -> Result<(), String> {
+pub fn write_wav(
+    path: &str,
+    interleaved: &[f32],
+    channels: usize,
+    sample_rate: u32,
+) -> Result<(), String> {
     let spec = hound::WavSpec {
         channels: channels as u16,
         sample_rate,
         bits_per_sample: 32,
         sample_format: hound::SampleFormat::Float,
     };
-    let mut writer = hound::WavWriter::create(path, spec)
-        .map_err(|e| format!("Gagal membuat WAV: {e}"))?;
+    let mut writer =
+        hound::WavWriter::create(path, spec).map_err(|e| format!("Gagal membuat WAV: {e}"))?;
     for s in interleaved {
-        writer.write_sample(*s).map_err(|e| format!("Gagal menulis sample: {e}"))?;
+        writer
+            .write_sample(*s)
+            .map_err(|e| format!("Gagal menulis sample: {e}"))?;
     }
-    writer.finalize().map_err(|e| format!("Gagal finalize WAV: {e}"))?;
+    writer
+        .finalize()
+        .map_err(|e| format!("Gagal finalize WAV: {e}"))?;
     Ok(())
 }

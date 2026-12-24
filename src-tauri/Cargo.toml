@@ -2,6 +2,11 @@
 name = "stem-splitter"
 version = "0.1.0"
 edition = "2021"
+description = "Offline 4-stem audio separation for macOS using ONNX Runtime"
+license = "MIT"
+repository = "https://github.com/lerryleer33/split"
+readme = "../README.md"
+authors = ["lerryleer"]
 
 [lib]
 name = "stem_splitter_lib"
@@ -18,7 +23,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 symphonia = { version = "0.5", features = ["mp3", "wav", "flac", "ogg", "vorbis", "aac", "isomp4"] }
 hound = "3.5"
-# rc.10 = rilis terakhir dengan binary ONNX Runtime siap pakai untuk Mac Intel (x86_64-apple-darwin)
+# 2.0.0-rc.10 is the last release with prebuilt ONNX Runtime binaries for Intel macOS (x86_64-apple-darwin).
 ort = { version = "=2.0.0-rc.10", features = ["download-binaries"] }
 
 [profile.release]

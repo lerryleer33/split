@@ -147,7 +147,11 @@ pub fn separate(
 
         // Panjang area fade-in (tumpang tindih dengan segmen sebelumnya) dan
         // fade-out (tumpang tindih dengan segmen berikutnya).
-        let fade_in = if k == 0 { 0 } else { ends[k - 1].saturating_sub(start).min(take) };
+        let fade_in = if k == 0 {
+            0
+        } else {
+            ends[k - 1].saturating_sub(start).min(take)
+        };
         let fade_out = if k + 1 < total_chunks {
             end.saturating_sub(starts[k + 1]).min(take)
         } else {
@@ -158,8 +162,7 @@ pub fn separate(
         // bila audio lebih pendek dari satu segmen).
         let mut input = vec![0.0f32; 2 * seg_len];
         for c in 0..2 {
-            input[c * seg_len..c * seg_len + take]
-                .copy_from_slice(&stereo[c][start..end]);
+            input[c * seg_len..c * seg_len + take].copy_from_slice(&stereo[c][start..end]);
         }
 
         let input_tensor = ort::value::Tensor::from_array(([1usize, 2usize, seg_len], input))
@@ -203,8 +206,16 @@ pub fn separate(
 
         // Crossfade: bobot = fade-in * fade-out; jumlah bobot di area tumpang
         // tindih selalu ~1 sehingga rekonstruksi mulus.
-        let inv_in = if fade_in > 0 { 1.0 / fade_in as f32 } else { 0.0 };
-        let inv_out = if fade_out > 0 { 1.0 / fade_out as f32 } else { 0.0 };
+        let inv_in = if fade_in > 0 {
+            1.0 / fade_in as f32
+        } else {
+            0.0
+        };
+        let inv_out = if fade_out > 0 {
+            1.0 / fade_out as f32
+        } else {
+            0.0
+        };
         let out_fade_start = take - fade_out;
         for i in 0..take {
             let mut w = 1.0f32;
@@ -253,12 +264,20 @@ pub fn separate(
     }
 
     on_progress(100.0);
-    Ok(Separated { stems, sample_rate: MODEL_SR })
+    Ok(Separated {
+        stems,
+        sample_rate: MODEL_SR,
+    })
 }
 
 /// Pecah audio interleaved menjadi stereo, resample ke 44.1 kHz bila perlu.
 pub fn to_model_stereo(decoded: &audio::DecodedAudio) -> Result<Stereo, String> {
-    let resampled = audio::resample(&decoded.samples, decoded.sample_rate, MODEL_SR, decoded.channels);
+    let resampled = audio::resample(
+        &decoded.samples,
+        decoded.sample_rate,
+        MODEL_SR,
+        decoded.channels,
+    );
     let ch = decoded.channels.max(1);
     let frames = resampled.len() / ch;
     let mut l = Vec::with_capacity(frames);
@@ -300,7 +319,9 @@ mod tests {
                 assert!(starts[k] < n, "n={n}");
                 assert!(ends[k] - starts[k] >= 1, "n={n}");
                 if k > 0 {
-                    let fade_in = ends[k - 1].saturating_sub(starts[k]).min(ends[k] - starts[k]);
+                    let fade_in = ends[k - 1]
+                        .saturating_sub(starts[k])
+                        .min(ends[k] - starts[k]);
                     assert!(fade_in > 0, "n={n} k={k} starts={starts:?} ends={ends:?}");
                 }
             }
@@ -329,27 +350,28 @@ mod tests {
             decoded.sample_rate,
             decoded.channels,
             decoded.samples.len() / decoded.channels.max(1),
-            decoded.samples.len() as f64 / decoded.channels.max(1) as f64 / decoded.sample_rate as f64,
+            decoded.samples.len() as f64
+                / decoded.channels.max(1) as f64
+                / decoded.sample_rate as f64,
             t0.elapsed().as_secs_f64()
         );
         let mut stereo = to_model_stereo(&decoded).expect("stereo");
         let full_len = stereo[0].len();
-        let want = if secs <= 0.0 { full_len } else { ((secs * MODEL_SR as f64) as usize).min(full_len) };
+        let want = if secs <= 0.0 {
+            full_len
+        } else {
+            ((secs * MODEL_SR as f64) as usize).min(full_len)
+        };
         stereo[0].truncate(want);
         stereo[1].truncate(want);
 
         let t1 = std::time::Instant::now();
         let cancel = CancelToken::new();
-        let sep = separate(
-            &stereo,
-            &model,
-            &cancel,
-            |p| {
-                if (p as i32) % 25 == 0 {
-                    eprintln!("progress {:.0}%", p);
-                }
-            },
-        )
+        let sep = separate(&stereo, &model, &cancel, |p| {
+            if (p as i32) % 25 == 0 {
+                eprintln!("progress {:.0}%", p);
+            }
+        })
         .expect("separate");
         let elapsed = t1.elapsed().as_secs_f64();
         eprintln!(
@@ -403,9 +425,16 @@ mod tests {
             max_err
         );
         for (s, name) in DEMUCS_STEMS.iter().enumerate() {
-            eprintln!("  {name}: rms={:.4}", (stem_energy[s] / (2 * want) as f64).sqrt());
+            eprintln!(
+                "  {name}: rms={:.4}",
+                (stem_energy[s] / (2 * want) as f64).sqrt()
+            );
         }
-        assert!(rms_err.sqrt() < 0.15, "rekonstruksi terlalu buruk: {:.3}", rms_err.sqrt());
+        assert!(
+            rms_err.sqrt() < 0.15,
+            "rekonstruksi terlalu buruk: {:.3}",
+            rms_err.sqrt()
+        );
 
         if let Ok(out_dir) = std::env::var("STEM_PROBE_OUT") {
             let out_dir = PathBuf::from(out_dir);
@@ -419,7 +448,7 @@ mod tests {
                 let p = out_dir.join(format!("probe_{name}.wav"));
                 audio::write_wav(p.to_string_lossy().as_ref(), &interleaved, 2, MODEL_SR)
                     .expect("write wav");
-                let mut reader = hound::WavReader::open(&p).expect("buka wav");
+                let reader = hound::WavReader::open(&p).expect("buka wav");
                 let spec = reader.spec();
                 assert_eq!(spec.channels, 2);
                 assert_eq!(spec.sample_rate, MODEL_SR);
@@ -456,7 +485,10 @@ mod tests {
         let tc = std::time::Instant::now();
         token.cancel();
         let (err, elapsed) = handle.join().expect("join");
-        eprintln!("cancel: err={err:?} total_elapsed={elapsed:.2}s since_cancel={:.2}s", tc.elapsed().as_secs_f64());
+        eprintln!(
+            "cancel: err={err:?} total_elapsed={elapsed:.2}s since_cancel={:.2}s",
+            tc.elapsed().as_secs_f64()
+        );
         assert_eq!(err.as_deref(), Some("Dibatalkan."));
         assert!(tc.elapsed().as_secs_f64() < 5.0, "pembatalan terlalu lama");
     }
